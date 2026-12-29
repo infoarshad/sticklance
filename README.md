@@ -66,5 +66,4 @@ See source in core.js, app.js and workspace.js. No hosted web app, Instagram pos
 - Built by [Arshad (@infoarshad)](https://github.com/infoarshad) and Stickbyte, with AI-assisted development.
 - Instagram: [@infoarshad](https://www.instagram.com/infoarshad/)
 - Website: [stickbyte.com](https://stickbyte.com/)
-- Support: [infostickbyte@gmail.com](mailto:infostickbyte@gmail.com)
 - Bugs and feature ideas: [GitHub Issues](https://github.com/infoarshad/sticklance/issues). Please do not attach private client data.
