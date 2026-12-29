@@ -14,15 +14,28 @@ $("pClientLink").onchange=()=>{const c=data.clients.find(x=>x.id===$("pClientLin
 function renderWorkspace(){
  if(!Array.isArray(data.clients))data.clients=[];if(!Array.isArray(data.events))data.events=[];if(!Array.isArray(data.invoices))data.invoices=[];
  if(p())$("scopeNotes").textContent=p().notes||"No project notes yet.";
+ if(page==="overview")renderSnapshot();
  if(page==="clients")renderClients();
  if(page==="pipeline")renderPipeline();
  if(page==="calendar")renderCalendar();
  if(page==="invoices")renderInvoices();
 }
+function renderSnapshot(){
+ const now=new Date(),end=new Date(now);end.setDate(now.getDate()+7);
+ const m=S.workspaceSummary(data,today(),dayStr(end));
+ $("workspaceContext").textContent=m.sampleMode?"Sample workspace · fictional records":m.hasSample?"Real records only · sample excluded":"All real records · local to this device";
+ $("wsOpenProjects").textContent=m.openProjects;$("wsClients").textContent=m.clients;$("wsDecisions").textContent=m.decisions;$("wsDueSoon").textContent=m.dueSoon;
+ $("wsOverdue").textContent=m.overdue?m.overdue+" overdue project"+(m.overdue===1?"":"s"):"No overdue projects";$("wsOverdue").classList.toggle("overdue",m.overdue>0)
+}
 function renderClients(){
  const g=$("clientGrid");g.replaceChildren();
- if(!data.clients.length){g.append(el("div","Add a client to keep their contact information and notes in one place.","card blank"));return}
- for(const c of data.clients){
+ const raw=$("clientSearch").value.trim(),query=raw.toLocaleLowerCase();
+ const shown=data.clients.filter(c=>!query||[c.name,c.company,c.email,c.phone].some(x=>String(x||"").toLocaleLowerCase().includes(query)));
+ $("clientSearchClear").hidden=!raw;$("clientSearchStatus").textContent=raw?shown.length+" of "+data.clients.length+" clients":data.clients.length+" client"+(data.clients.length===1?"":"s");
+ if(!shown.length){const empty=el("section",undefined,"card directory-empty");
+ empty.append(el("h3",raw?"No matching clients":"Your client directory is empty"),el("p",raw?"Try a different name, company, email or phone.":"Save contact information, private notes and related projects in one place."));
+ empty.append(raw?btn("Clear search",()=>{$("clientSearch").value="";renderClients();$("clientSearch").focus()}):btn("Add your first client",()=>openClient(),"btn primary"));g.append(empty);return}
+ for(const c of shown){
  const box=el("section",undefined,"card client-card"),meta=el("div",undefined,"client-meta"),acts=el("div",undefined,"actions"),projs=data.projects.filter(x=>x.clientId===c.id);
  box.append(el("h3",c.name+(c.sample?" (sample)":"")),el("small",c.company||"Independent client"),el("small",projs.length+" linked project(s)"));
  if(c.email)meta.append(el("span","Email: "+c.email));if(c.phone)meta.append(el("span","Phone: "+c.phone));box.append(meta,el("p",c.notes||"No private notes.","note-text"));
@@ -31,18 +44,50 @@ function renderClients(){
  box.append(acts);g.append(box)}
 }
 function openClient(c=null){editingClient=c?.id||null;$("clientDialogTitle").textContent=c?"Edit client":"New client";$("clError").textContent="";for(const [k,v] of Object.entries({clName:c?.name||"",clCompany:c?.company||"",clEmail:c?.email||"",clPhone:c?.phone||"",clNotes:c?.notes||""}))$(k).value=v;$("clientDialog").showModal()}
+$("clientSearch").oninput=renderClients;$("clientSearchClear").onclick=()=>{$("clientSearch").value="";renderClients();$("clientSearch").focus()};
 $("newClient").onclick=()=>openClient();$("clientForm").onsubmit=e=>{e.preventDefault();try{
  const old=data.clients.find(x=>x.id===editingClient);const v=S.client({id:editingClient||uid(),name:$("clName").value,company:$("clCompany").value,email:$("clEmail").value,phone:$("clPhone").value,notes:$("clNotes").value,sample:old?.sample||false});
  if(!old&&data.clients.length>=S.LIMIT)throw Error("Client limit reached.");
- data.clients=old?data.clients.map(x=>x.id===v.id?v:x):[...data.clients,v];if(old)data.projects=data.projects.map(x=>x.clientId===v.id?{...x,client:v.name}:x);close("clientDialog");persist();show("clients");toast("Client saved.")
+ data.clients=old?data.clients.map(x=>x.id===v.id?v:x):[...data.clients,v];if(old)data.projects=data.projects.map(x=>x.clientId===v.id?{...x,client:v.name}:x);close("clientDialog");const saved=persist();$("clientSearch").value="";show("clients");if(saved)toast("Client saved.")
  }catch(err){$("clError").textContent=err.message}};
+let dragProjectId="",dragTile=null,dragColumn=null;
+const stageSelects=new Map();
+function clearDrag(){
+ if(dragTile)dragTile.classList.toggle("dragging",false);
+ if(dragColumn)dragColumn.classList.toggle("drag-target",false);
+ dragProjectId="";dragTile=null;dragColumn=null;
+}
+function movePipelineProject(id,stage,focus=false){
+ const project=data.projects.find(x=>x.id===id);
+ if(!project||!S.STAGES.includes(stage)||project.stage===stage)return false;
+ data.projects=data.projects.map(x=>x.id===id?{...x,stage}:x);
+ const saved=persist();clearDrag();renderPipeline();
+ if(focus)stageSelects.get(id)?.focus();
+ if(saved)toast("Project moved to "+stageLabel[stage]+".");
+ return true
+}
 function renderPipeline(){
- const board=$("pipelineBoard");board.replaceChildren();
- for(const stage of S.STAGES){const col=el("section",undefined,"pipeline-col"),list=data.projects.filter(x=>x.stage===stage),h=el("h3",stageLabel[stage]);h.append(el("b",list.length));col.append(h);
- if(!list.length)col.append(el("small","No projects"));
- for(const proj of list){const tile=el("article",undefined,"pipeline-tile");tile.append(el("strong",proj.name+(proj.sample?" (sample)":"")),el("small",proj.client||"No client"),el("small",S.money(proj.fee,proj.currency)+" original fee"),el("small",proj.deadline?"Due "+proj.deadline:"No deadline"));
+ const board=$("pipelineBoard");board.replaceChildren();stageSelects.clear();
+ for(const stage of S.STAGES){
+ const col=el("section",undefined,"pipeline-col"),list=data.projects.filter(x=>x.stage===stage);
+ col.dataset.stage=stage;col.setAttribute("aria-label",stageLabel[stage]+" projects");
+ const h=el("h3"),stageTitle=el("span",stageLabel[stage],"stage-title");
+ stageTitle.append(el("span",undefined,"stage-dot "+stage));h.append(stageTitle,el("b",list.length));col.append(h);
+ col.ondragover=e=>{if(!dragProjectId)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect="move";if(dragColumn!==col){if(dragColumn)dragColumn.classList.toggle("drag-target",false);dragColumn=col;col.classList.toggle("drag-target",true)}};
+ col.ondragleave=e=>{if(e.relatedTarget&&col.contains(e.relatedTarget))return;if(dragColumn===col){col.classList.toggle("drag-target",false);dragColumn=null}};
+ col.ondrop=e=>{if(!dragProjectId)return;e.preventDefault();const id=dragProjectId,transferred=e.dataTransfer?.getData("application/x-sticklance-project");clearDrag();if(transferred===id)movePipelineProject(id,stage)};
+ if(!list.length)col.append(el("p","No projects yet","pipeline-empty"));
+ for(const proj of list){
+ const tile=el("article",undefined,"pipeline-tile"),top=el("div",undefined,"pipeline-tilehead"),handle=el("span","⠿","drag-handle");
+ handle.draggable=true;handle.title="Drag to move project";handle.setAttribute("aria-hidden","true");
+ handle.ondragstart=e=>{if(!e.dataTransfer)return;e.dataTransfer.setData("application/x-sticklance-project",proj.id);e.dataTransfer.effectAllowed="move";if(typeof e.dataTransfer.setDragImage==="function")e.dataTransfer.setDragImage(tile,14,14);dragProjectId=proj.id;dragTile=tile;tile.classList.toggle("dragging",true)};
+ handle.ondragend=clearDrag;
+ top.append(el("strong",proj.name+(proj.sample?" (sample)":"")),handle);tile.append(top,el("small",proj.client||"No client"));
+ tile.append(el("div",S.money(proj.fee,proj.currency)+" original fee","pipeline-fee"),el("small",proj.deadline?"Due "+proj.deadline:"No deadline"));
  const label=el("label","Move stage"),select=el("select");select.setAttribute("aria-label","Move "+proj.name+" to stage");
- for(const s of S.STAGES){const opt=el("option",stageLabel[s]);opt.value=s;select.append(opt)}select.value=stage;select.onchange=()=>{data.projects=data.projects.map(x=>x.id===proj.id?{...x,stage:select.value}:x);persist();renderPipeline();toast("Project moved to "+stageLabel[select.value]+".")};label.append(select);tile.append(label,btn("Open project",()=>{active=proj.id;show("overview")}));col.append(tile)}
+ for(const stage0 of S.STAGES){const opt=el("option",stageLabel[stage0]);opt.value=stage0;select.append(opt)}
+ select.value=stage;select.onchange=()=>movePipelineProject(proj.id,select.value,true);stageSelects.set(proj.id,select);
+ label.append(select);tile.append(label,btn("Open project",()=>{active=proj.id;show("overview")},"pipeline-open"));col.append(tile)}
  board.append(col)}
 }
 $("pipelineNew").onclick=()=>{openProject();$("pStage").value="lead"};

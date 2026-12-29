@@ -10,7 +10,11 @@ Free, local-first workspace for freelancers — by [Stickbyte](https://stickbyte
 
 </div>
 
-![Sticklance dashboard showing clearly labeled fictional example data](screenshots/dashboard-sample.jpg)
+![Sticklance launch artwork showing illustrative sample features](screenshots/cover.jpg)
+
+*Promotional artwork; actual product screenshots below.*
+
+![Prior v0.1.0 dashboard showing clearly labeled fictional example data](screenshots/dashboard-sample.jpg)
 
 > **v0.1.0 public preview · Free to use.** AI-assisted original software. Feedback welcome; see QA and current limitations.
 
@@ -25,14 +29,15 @@ Open http://127.0.0.1:8080 in a recent desktop browser. (On some systems use `py
 A static GitHub Pages or equivalent deployment is possible. This repository is a public preview, not a hosted multi-user SaaS.
 
 ## Workflow
-1. Clients — save contacts, company, private notes and related projects. Create a project from a client record.
-2. Pipeline — lead → proposal → active → review → completed; move cards using accessible stage selections. Each project has its own currency and scope. No currency conversions.
-3. Agreed scope — original fee, planned hours, logged baseline hours, revision limit/used, deadline, included deliverables, exclusions, private project notes.
-4. Change requests — record requests and manually classify included/outside/unclear. Estimate time, price against your rate snapshot, track actual hours and quote decisions. Mark approved only with a written approval reference. Generate a reviewable client message; nothing is sent.
-5. Scope Shock — a live forecast of projected fee/hour before an extra request, if it is free, and if its quote is agreed. Based on original estimate plus other approved estimates. This is a scenario, not earned income or profit.
-6. Calendar — deadlines, follow-ups, due dates for manually issued invoices, month navigation and agenda. Mark a follow-up done. No automatic notifications or Google/Outlook sync.
-7. Invoices — create an editable, itemized draft, optionally prefilling the original project fee and approved extra requests. Confirm that you have not invoiced those amounts before. Preview, download standalone escaped HTML, or use the browser Print / Save PDF action. Draft/issued/paid are manual recordkeeping only. No payments, tax calculation, legal contract verification, or automatic invoice sending.
-8. Export / restore — request CSV and full JSON workspace backup. A restore validates content and prompts before replacement. Delete actions require confirmation.
+1. Overview — the workspace pulse counts open projects, clients, draft/quoted requests and project deadlines for the next seven days (plus overdue projects). No currency amounts are combined. A sample-only workspace is marked fictional; when real records exist the pulse excludes samples. Below is the selected project dashboard.
+2. Clients — save and search contacts, company, email or phone, private notes and related projects. Create a project from a client record.
+3. Pipeline — lead → proposal → active → review → completed; drag a card’s grip between lanes on a compatible desktop, or move it using the accessible stage menu (keyboard, touch and drag fallback). Each project has its own currency and scope. No currency conversions.
+4. Agreed scope — original fee, planned hours, logged baseline hours, revision limit/used, deadline, included deliverables, exclusions, private project notes.
+5. Change requests — record requests and manually classify included/outside/unclear. Estimate time, price against your rate snapshot, track actual hours and quote decisions. Mark approved only with a written approval reference. Generate a reviewable client message; nothing is sent.
+6. Scope Shock — a live forecast of projected fee/hour before an extra request, if it is free, and if its quote is agreed. Based on original estimate plus other approved estimates. This is a scenario, not earned income or profit.
+7. Calendar — deadlines, follow-ups, due dates for manually issued invoices, month navigation and agenda. Mark a follow-up done. No automatic notifications or Google/Outlook sync.
+8. Invoices — create an editable, itemized draft, optionally prefilling the original project fee and approved extra requests. Confirm that you have not invoiced those amounts before. Preview, download standalone escaped HTML, or use the browser Print / Save PDF action. Draft/issued/paid are manual recordkeeping only. No payments, tax calculation, legal contract verification, or automatic invoice sending.
+9. Export / restore — request CSV and full JSON workspace backup. A restore validates content and prompts before replacement. Delete actions require confirmation.
 
 ### Scope Shock — see the impact before agreeing
 
@@ -58,8 +63,9 @@ Original interface. Research inspiration: [Lumen](https://www.behance.net/galler
 ```
 node --test tests/core.test.js
 node tests/workflow.test.js
+node tests/refinement.test.js
 ```
-28 core tests passed; shipped core-workflow simulated DOM tests passed. Actual Chrome desktop browser tested: sample dashboard, adding fictional client and private note, linking project and adding notes, pipeline stage move, creating local calendar follow-up, project deadline, live forecast and quote, absence-of-approval refusal, save with recorded approval, status filter, approved recap, scope view, invoice prefill and rendered invoice preview, local reload persistence. Additional responsive CSS is implemented; physical mobile viewport, browser print-to-PDF, and actual browser downloads/restore are not independently verified in this pass (model/export and simulated workflow checks pass).
+31 core tests and both simulated DOM workflow suites pass. The latest workspace pulse, client search and drag/drop fallback are covered by model/DOM tests; rendered desktop Chrome also verified the workspace counts, client search and reset, stage menu, native drag-and-drop and return to the overview after reload. The prior v0.1.0 Chrome desktop browser tested: sample dashboard, adding fictional client and private note, linking project and adding notes, pipeline stage move, creating local calendar follow-up, project deadline, live forecast and quote, absence-of-approval refusal, save with recorded approval, status filter, approved recap, scope view, invoice prefill and rendered invoice preview, local reload persistence. Additional responsive CSS is implemented; physical mobile viewport, browser print-to-PDF, and actual browser downloads/restore are not independently verified in this pass (model/export and simulated workflow checks pass).
 See source in core.js, app.js and workspace.js. No hosted web app, Instagram post or invoice has been published/sent. AI-assisted development; trademark clearance and real-user validation remain pending.
 
 ## Support

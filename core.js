@@ -43,6 +43,16 @@ const Sticklance=(()=>{
   const nums=new Set(invoices.map(x=>x.number.toLowerCase()));if(nums.size!==invoices.length)throw Error("Duplicate invoice number.");
   return {version:1,projects,changes,clients,events,invoices};
  }
+ function workspaceSummary(data,from,to){
+  date(from);date(to);if(!from||!to||to<from)throw Error("Invalid date range.");
+  const realProjects=data.projects.filter(p=>!p.sample),realClients=data.clients.filter(c=>!c.sample);
+  const sampleMode=(!realProjects.length&&!realClients.length)&&(data.projects.some(p=>p.sample)||data.clients.some(c=>c.sample));
+  const projects=sampleMode?data.projects.filter(p=>p.sample):realProjects,clients=sampleMode?data.clients.filter(c=>c.sample):realClients;
+  const ids=new Set(projects.map(p=>p.id)),open=projects.filter(p=>p.stage!=="completed");
+  return {sampleMode,hasSample:data.projects.some(p=>p.sample)||data.clients.some(c=>c.sample),openProjects:open.length,clients:clients.length,
+   decisions:data.changes.filter(c=>ids.has(c.projectId)&&["draft","quoted"].includes(c.status)).length,
+   dueSoon:open.filter(p=>p.deadline&&p.deadline>=from&&p.deadline<=to).length,overdue:open.filter(p=>p.deadline&&p.deadline<from).length};
+ }
  const price=(mins,rate)=>Math.round(mins*rate/60);
  function metric(p,changes){
   const rows=changes.filter(c=>c.projectId===p.id),outside=rows.filter(x=>x.category==="outside"),approved=outside.filter(x=>x.status==="approved"),unapproved=outside.filter(x=>["draft","quoted","declined","waived"].includes(x.status));
@@ -69,6 +79,6 @@ const Sticklance=(()=>{
  function csvCell(v){let s=String(v??"");if(/^[\s\u0000-\u001f\uFEFF]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
  function csv(p,rows){const h=["request","classification","decision","estimated_hours","logged_hours","quote_"+p.currency,"rate_"+p.currency,"schedule_days","recorded_date","approval_reference","details"];return "\uFEFF"+[h,...rows.filter(x=>x.projectId===p.id).map(c=>[c.name,c.category,c.status,fmt(c.estimate),fmt(c.actual),(c.quote/100).toFixed(2),(c.rate/100).toFixed(2),c.impact,c.date,c.evidence,c.description])].map(x=>x.map(csvCell).join(",")).join("\r\n")+"\r\n"}
  function sample(){return validate({version:1,projects:[{id:"sample-project",name:"Studio website refresh",client:"Example Studio",clientId:"sample-client",stage:"active",notes:"Illustrative project notes: consolidate revision feedback before the next review.",currency:"USD",fee:120000,rate:6000,planned:1200,baseMinutes:1080,revisionLimit:2,usedRevisions:2,deadline:"2027-01-15",deliverables:"Five-page website\nResponsive layout\nTwo rounds of consolidated feedback",exclusions:"New pages after sign-off\nOngoing support\nBrand identity redesign",sample:true}],changes:[{id:"sample-a",projectId:"sample-project",name:"Add a pricing page",description:"Design and build one extra responsive page.",category:"outside",status:"approved",estimate:240,actual:180,rate:6000,quote:24000,impact:2,date:"2026-12-28",evidence:"Illustrative written approval (sample)"},{id:"sample-b",projectId:"sample-project",name:"Third homepage revision",description:"Rework layout after the included revisions.",category:"outside",status:"quoted",estimate:180,actual:60,rate:6000,quote:18000,impact:1,date:"2026-12-29",evidence:""},{id:"sample-c",projectId:"sample-project",name:"Update headline copy",description:"Included small text revision.",category:"included",status:"draft",estimate:30,actual:15,rate:6000,quote:0,impact:0,date:"2026-12-29",evidence:""}],clients:[{id:"sample-client",name:"Example Studio",company:"Fictional client",email:"",phone:"",notes:"Illustrative record only.",sample:true}],events:[{id:"sample-event",title:"Send revision quote (sample)",date:"2027-01-02",projectId:"sample-project",notes:"Example calendar planning",done:false}],invoices:[]})}
- return {CURRENCIES,CLASS,STATUS,STAGES,INVOICE_STATUS,LIMIT,project,change,client,event,invoice,invoiceTotal,validate,cents,minutes,price,metric,forecast,money,hours,fmt,quoteDraft,csv,sample}
+ return {CURRENCIES,CLASS,STATUS,STAGES,INVOICE_STATUS,LIMIT,project,change,client,event,invoice,invoiceTotal,validate,workspaceSummary,cents,minutes,price,metric,forecast,money,hours,fmt,quoteDraft,csv,sample}
 })();
 if(typeof module==="object"&&module.exports)module.exports=Sticklance;

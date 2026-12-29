@@ -30,3 +30,20 @@ test("invoice sums integer line amounts",()=>a.equal(S.invoiceTotal(S.invoice(in
 test("invoice must have positive date ordering and line items",()=>{a.throws(()=>S.invoice({...inv,due:"2026-12-29"}));a.throws(()=>S.invoice({...inv,lines:[]}));a.throws(()=>S.invoice({...inv,lines:[{description:"Bad",amount:-1}]}))});
 test("invoice status and references validate",()=>{a.throws(()=>S.invoice({...inv,status:"verified-paid"}));a.throws(()=>S.validate({...sample,invoices:[{...inv,projectId:"missing"}]}));a.equal(S.validate({...sample,invoices:[inv]}).invoices.length,1)});
 test("duplicate numbers are rejected case-insensitively",()=>a.throws(()=>S.validate({...sample,invoices:[inv,{...inv,id:"inv2",number:"inv-01"}]})));
+test("workspace summary labels sample-only records and counts decisions without money",()=>{
+ const summary=S.workspaceSummary(sample,"2027-01-09","2027-01-16");
+ a.deepEqual(summary,{sampleMode:true,hasSample:true,openProjects:1,clients:1,decisions:2,dueSoon:1,overdue:0});
+});
+test("workspace summary excludes sample records when real records exist",()=>{
+ const mixed={...sample,clients:[...sample.clients,{...sample.clients[0],id:"real-client",sample:false}],projects:[...sample.projects,
+ {...p,id:"real1",clientId:"real-client",sample:false,currency:"INR",deadline:"2026-12-29"},
+ {...p,id:"real2",clientId:"real-client",sample:false,currency:"EUR",deadline:"2027-01-06"},
+ {...p,id:"real3",clientId:"real-client",sample:false,stage:"completed",deadline:"2026-12-01"}],
+ changes:[...sample.changes,{...sample.changes[1],id:"realc",projectId:"real2"}]};
+ a.deepEqual(S.workspaceSummary(mixed,"2026-12-30","2027-01-06"),{sampleMode:false,hasSample:true,openProjects:2,clients:1,decisions:1,dueSoon:1,overdue:1});
+});
+test("workspace summary validates date range and flags no sample for a blank workspace",()=>{
+ const d={projects:[],clients:[],changes:[]};
+ a.deepEqual(S.workspaceSummary(d,"2026-12-30","2027-01-06"),{sampleMode:false,hasSample:false,openProjects:0,clients:0,decisions:0,dueSoon:0,overdue:0});
+ a.throws(()=>S.workspaceSummary(d,"2027-01-07","2027-01-06"));
+});
