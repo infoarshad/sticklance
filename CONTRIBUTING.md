@@ -1,0 +1,2 @@
+# Contributing
+Use GitHub Issues for reproducible bug reports or ideas. Include the browser/version, exact steps, expected and actual behavior. Use fictional sample data, not client names or invoices. For a proposed change, discuss scope first; keep the local-first architecture, keyboard accessibility, data validation and tests intact. Run node --test tests/core.test.js and node tests/workflow.test.js. The maintainer will review suggestions as availability permits.
